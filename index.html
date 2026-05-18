@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐕 Bow Wow Battle</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap');
+  :root {
+    --bg:#1a0a2e; --card:#1e1040; --accent:#ff6b35; --accent2:#ffd23f;
+    --p1:#00e5ff; --p2:#ff4da6; --green:#00ff88;
+    --border:rgba(255,255,255,0.08); --r:18px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    font-family:'Nunito',sans-serif;background:var(--bg);color:#fff;
+    min-height:100vh;overflow-x:hidden;
+    background-image:
+      radial-gradient(ellipse at 20% 50%,rgba(100,0,200,0.15) 0%,transparent 60%),
+      radial-gradient(ellipse at 80% 20%,rgba(255,107,53,0.1) 0%,transparent 50%);
+  }
+  h1, .subtitle{display:none;}
+  .screen{display:none;padding:1rem;max-width:900px;margin:0 auto;}
+  .screen.active{display:block;}
+
+  /* LOBBY */
+  .lobby-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+  @media(max-width:600px){.lobby-grid{grid-template-columns:1fr;}}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:1.4rem;}
+  .card h3{font-family:'Fredoka One',cursive;font-size:1.2rem;color:var(--accent2);margin-bottom:1rem;}
+  .btn{
+    display:block;width:100%;padding:0.85rem 1.5rem;
+    border:none;border-radius:12px;font-family:'Fredoka One',cursive;
+    font-size:1.1rem;cursor:pointer;transition:all 0.15s;color:#fff;margin-top:0.7rem;
+  }
+  .btn:hover{transform:translateY(-2px);filter:brightness(1.1);}
+  .btn:active{transform:translateY(1px);}
+  .btn-orange{background:linear-gradient(135deg,#ff6b35,#ff9500);box-shadow:0 4px 15px rgba(255,107,53,0.4);}
+  .btn-blue{background:linear-gradient(135deg,#0080ff,#00e5ff);box-shadow:0 4px 15px rgba(0,229,255,0.3);}
+  .btn-green{background:linear-gradient(135deg,#00c853,#00ff88);box-shadow:0 4px 15px rgba(0,255,136,0.3);color:#000;}
+  .btn-gray{background:rgba(255,255,255,0.1);}
+  .btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+  input[type=tel]{
+    width:100%;background:rgba(255,255,255,0.06);
+    border:1px solid rgba(255,255,255,0.15);border-radius:10px;
+    color:#fff;font-size:1.6rem;font-family:'Fredoka One',cursive;
+    letter-spacing:8px;text-align:center;padding:0.7rem;outline:none;transition:border 0.2s;
+  }
+  input[type=tel]:focus{border-color:var(--accent);}
+  .room-code-display{
+    font-family:'Fredoka One',cursive;font-size:2.8rem;text-align:center;
+    color:var(--accent2);letter-spacing:10px;margin:0.5rem 0;
+    text-shadow:0 0 20px rgba(255,210,63,0.5);
+  }
+  .status-tag{display:inline-block;padding:0.3rem 0.8rem;border-radius:20px;font-size:0.8rem;font-weight:700;margin-top:0.5rem;}
+  .tag-wait{background:rgba(255,165,0,0.2);color:orange;border:1px solid orange;}
+  .tag-ok{background:rgba(0,255,136,0.2);color:var(--green);border:1px solid var(--green);}
+  .tag-err{background:rgba(255,80,80,0.2);color:#ff6060;border:1px solid #ff6060;}
+
+  /* PREP */
+  .prep-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+  @media(max-width:600px){.prep-grid{grid-template-columns:1fr;}}
+  .player-prep-card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:1.2rem;}
+  .player-prep-card.p1{border-top:3px solid var(--p1);}
+  .player-prep-card.p2{border-top:3px solid var(--p2);}
+  .player-prep-card h3{font-family:'Fredoka One',cursive;font-size:1.1rem;margin-bottom:0.8rem;}
+  .player-prep-card.p1 h3{color:var(--p1);}
+  .player-prep-card.p2 h3{color:var(--p2);}
+  .img-picker{display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;margin-bottom:0.8rem;}
+  .img-slot{
+    aspect-ratio:1;background:rgba(255,255,255,0.04);
+    border:2px dashed rgba(255,255,255,0.15);border-radius:12px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    cursor:pointer;overflow:hidden;transition:border-color 0.2s;
+    position:relative;text-align:center;font-size:0.7rem;
+    color:rgba(255,255,255,0.4);gap:0.3rem;
+  }
+  .img-slot:hover{border-color:var(--accent);}
+  .img-slot img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;}
+  .img-slot .lbl{font-size:1.4rem;}
+  .ready-row{display:flex;align-items:center;gap:0.6rem;margin-top:0.6rem;}
+  .ready-badge{padding:0.3rem 0.8rem;border-radius:20px;font-size:0.8rem;font-weight:700;flex-shrink:0;}
+  .badge-no{background:rgba(255,80,80,0.2);color:#ff6060;border:1px solid #ff5050;}
+  .badge-yes{background:rgba(0,255,136,0.2);color:var(--green);border:1px solid var(--green);}
+
+  /* GAME */
+  .game-header{display:flex;align-items:center;justify-content:space-between;padding:0.6rem 1rem;max-width:900px;margin:0 auto 0.5rem;}
+  .pname{font-family:'Fredoka One',cursive;font-size:1.1rem;}
+  .pname.p1{color:var(--p1);}
+  .pname.p2{color:var(--p2);text-align:right;}
+  .game-timer{font-family:'Fredoka One',cursive;font-size:2rem;color:var(--accent2);text-shadow:0 0 15px rgba(255,210,63,0.5);}
+  .bar-wrap{
+    position:fixed;top:0;left:0;right:0;z-index:200;
+    padding:10px 10% 0;
+  }
+  .bar-track{
+    height:24px;background:rgba(0,0,0,0.5);border-radius:100px;
+    overflow:hidden;position:relative;
+    border:1px solid rgba(255,255,255,0.12);
+    box-shadow:0 4px 20px rgba(0,0,0,0.5);
+  }
+  .bar-fill-p1{
+    position:absolute;left:0;top:0;bottom:0;
+    background:linear-gradient(90deg,var(--p1),#0040ff);
+    transition:none;
+  }
+  .bar-fill-p1-img{
+    position:absolute;left:0;top:0;bottom:0;
+    background-size:cover;background-position:center right;
+    transition:none;opacity:0.55;mix-blend-mode:lighten;
+  }
+  .bar-fill-p2{
+    position:absolute;right:0;top:0;bottom:0;
+    background:linear-gradient(270deg,var(--p2),#8800cc);
+    transition:none;
+  }
+  .bar-fill-p2-img{
+    position:absolute;right:0;top:0;bottom:0;
+    background-size:cover;background-position:center left;
+    transition:none;opacity:0.55;mix-blend-mode:lighten;
+  }
+  .bar-center-marker{position:absolute;left:50%;top:0;bottom:0;width:3px;background:rgba(255,255,255,0.5);transform:translateX(-50%);z-index:2;}
+  .bar-ball{
+    position:absolute;top:50%;width:6px;height:56px;border-radius:3px;
+    background:var(--accent2);border:none;
+    transform:translate(-50%,-50%);transition:none;z-index:3;
+    box-shadow:0 0 10px rgba(255,210,63,0.9);
+  }
+  .avatars-row{display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;max-width:900px;margin:0 auto;padding:0 1rem;}
+  .avatar-card{
+    background:var(--card);border-radius:var(--r);padding:0.8rem;
+    display:flex;flex-direction:column;align-items:center;gap:0.5rem;
+    border:2px solid transparent;transition:border-color 0.2s,box-shadow 0.2s;
+    position:relative;overflow:hidden;
+  }
+  .avatar-card.p1{border-color:rgba(0,229,255,0.2);}
+  .avatar-card.p2{border-color:rgba(255,77,166,0.2);}
+  .avatar-card.barking{animation:shakeCard 0.15s infinite alternate;}
+  .avatar-card.p1.barking{border-color:var(--p1);box-shadow:0 0 20px rgba(0,229,255,0.4);}
+  .avatar-card.p2.barking{border-color:var(--p2);box-shadow:0 0 20px rgba(255,77,166,0.4);}
+  @keyframes shakeCard{from{transform:rotate(-1.5deg);}to{transform:rotate(1.5deg);}}
+  @keyframes sonicWave{
+    0%{transform:translate(-50%,-50%) scale(0.2);opacity:0.8;}
+    100%{transform:translate(-50%,-50%) scale(3.5);opacity:0;}
+  }
+  .sonic-wave{
+    position:fixed;border-radius:50%;pointer-events:none;z-index:50;
+    animation:sonicWave 0.6s ease-out forwards;
+    border:3px solid currentColor;
+  }
+  @keyframes shakeScreen{
+    0%{transform:translate(0,0);}
+    20%{transform:translate(-4px,3px);}
+    40%{transform:translate(4px,-3px);}
+    60%{transform:translate(-3px,4px);}
+    80%{transform:translate(3px,-2px);}
+    100%{transform:translate(0,0);}
+  }
+  body.shake{animation:shakeScreen 0.2s ease;}
+  .avatar-img-wrap{width:100%;max-width:180px;aspect-ratio:1;border-radius:12px;overflow:hidden;background:rgba(255,255,255,0.05);}
+  .avatar-img-wrap img{width:100%;height:100%;object-fit:cover;}
+  .vol-bar-wrap{width:30%;height:8px;background:rgba(255,255,255,0.08);border-radius:100px;overflow:hidden;}
+  .vol-bar-inner{height:100%;border-radius:100px;transition:width 0.05s;background:linear-gradient(90deg,#00ff88,#ffd23f,#ff4500);}
+  .bark-label{font-family:'Fredoka One',cursive;font-size:0.85rem;opacity:0.7;}
+  .bark-label.p1{color:var(--p1);}
+  .bark-label.p2{color:var(--p2);}
+  .bark-effect{
+    position:absolute;top:10px;left:50%;transform:translateX(-50%);
+    font-family:'Fredoka One',cursive;font-size:1.4rem;color:var(--accent2);
+    text-shadow:0 0 10px rgba(255,210,63,0.8);pointer-events:none;opacity:0;z-index:10;white-space:nowrap;
+  }
+  .bark-effect.show{opacity:1;animation:popUp 0.4s forwards;}
+  @keyframes popUp{
+    0%{transform:translateX(-50%) translateY(0) scale(1);opacity:1;}
+    100%{transform:translateX(-50%) translateY(-30px) scale(1.3);opacity:0;}
+  }
+  .mic-section{max-width:900px;margin:0.8rem auto 0;padding:0 1rem;text-align:center;}
+  .mic-btn{
+    display:inline-flex;align-items:center;gap:0.6rem;
+    padding:1rem 2.5rem;border-radius:100px;border:none;
+    font-family:'Fredoka One',cursive;font-size:1.3rem;cursor:pointer;
+    background:linear-gradient(135deg,#ff6b35,#ff0080);color:#fff;
+    box-shadow:0 6px 25px rgba(255,107,53,0.5);transition:all 0.15s;
+  }
+  .mic-btn.listening{background:linear-gradient(135deg,#00e5ff,#0044ff);box-shadow:0 6px 25px rgba(0,229,255,0.5);animation:pulse 0.8s infinite alternate;}
+  @keyframes pulse{from{box-shadow:0 6px 25px rgba(0,229,255,0.5);}to{box-shadow:0 6px 40px rgba(0,229,255,0.9),0 0 0 8px rgba(0,229,255,0.15);}}
+  .mic-btn:hover{transform:translateY(-2px);filter:brightness(1.1);}
+  .mic-btn:active{transform:translateY(1px);}
+
+  /* RESULT */
+  #game-screen{padding-top:70px;}
+  #result-screen{text-align:center;padding:2rem 1rem;}
+  .result-box{background:var(--card);border-radius:24px;padding:2rem;max-width:500px;margin:0 auto;border:1px solid var(--border);}
+  .result-icon{font-size:5rem;margin-bottom:0.5rem;}
+  .result-title{font-family:'Fredoka One',cursive;font-size:2.5rem;color:var(--accent2);text-shadow:0 0 20px rgba(255,210,63,0.6);margin-bottom:0.5rem;}
+  .result-sub{color:rgba(255,255,255,0.6);margin-bottom:1.5rem;}
+
+  /* COUNTDOWN */
+  .countdown-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,0.85);
+    display:flex;align-items:center;justify-content:center;
+    z-index:100;flex-direction:column;gap:1rem;
+  }
+  .countdown-num{font-family:'Fredoka One',cursive;font-size:clamp(5rem,20vw,10rem);color:var(--accent2);text-shadow:0 0 60px rgba(255,210,63,0.8);animation:popIn 0.5s ease;}
+  .countdown-label{font-family:'Fredoka One',cursive;font-size:1.5rem;color:rgba(255,255,255,0.6);}
+  @keyframes popIn{from{transform:scale(2);opacity:0;}to{transform:scale(1);opacity:1;}}
+  #countdown-overlay{display:none;}
+  .toast{
+    position:fixed;bottom:1.5rem;left:50%;
+    transform:translateX(-50%) translateY(80px);
+    background:#222;border:1px solid rgba(255,255,255,0.15);
+    color:#fff;padding:0.6rem 1.4rem;border-radius:100px;
+    font-size:0.9rem;transition:transform 0.3s;z-index:999;white-space:nowrap;pointer-events:none;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0);}
+  input[type=file]{display:none;}
+</style>
+</head>
+<body>
+
+<h1>🐕 BOW WOW BATTLE</h1>
+<p class="subtitle">Sủa to hơn để thắng! · Firebase Multiplayer</p>
+
+<!-- LOBBY -->
+<div id="lobby-screen" class="screen active">
+  <div class="lobby-grid">
+    <div class="card">
+      <h3>🏠 Tạo phòng</h3>
+      <button class="btn btn-orange" onclick="createRoom()">TẠO PHÒNG</button>
+      <div id="room-code-area" style="display:none;margin-top:0.8rem;">
+        <div style="color:rgba(255,255,255,0.5);font-size:0.8rem;text-align:center;">Mã phòng:</div>
+        <div class="room-code-display" id="my-room-code">—</div>
+        <div style="text-align:center;"><span id="create-status" class="status-tag tag-wait">⏳ Đang chờ...</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>🔗 Tham gia</h3>
+      <input type="tel" id="join-input" placeholder="0000" maxlength="4" inputmode="numeric">
+      <button class="btn btn-blue" onclick="joinRoom()">THAM GIA</button>
+      <div id="join-status-wrap" style="margin-top:0.5rem;display:none;">
+        <span id="join-status" class="status-tag tag-wait">⏳ Đang kết nối...</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PREP -->
+<div id="prep-screen" class="screen">
+  <div style="text-align:center;margin-bottom:1rem;">
+    <span style="font-family:'Fredoka One',cursive;color:rgba(255,255,255,0.5);">Phòng: </span>
+    <span id="prep-room-code" style="font-family:'Fredoka One',cursive;color:var(--accent2);letter-spacing:6px;font-size:1.4rem;"></span>
+  </div>
+  <div class="prep-grid">
+    <div class="player-prep-card p1">
+      <h3>🎮 BẠN</h3>
+      <div class="img-picker">
+        <div class="img-slot" onclick="pickImg('myDefault')" id="slot-myDefault">
+          <span class="lbl">🐶</span><span>Ảnh thường</span>
+          <img id="prev-myDefault" style="display:none;">
+        </div>
+        <div class="img-slot" onclick="pickImg('myBark')" id="slot-myBark">
+          <span class="lbl">🐕</span><span>Ảnh sủa</span>
+          <img id="prev-myBark" style="display:none;">
+        </div>
+      </div>
+      <button class="btn btn-blue" onclick="requestMic()" id="mic-req-btn" style="margin-top:0;font-size:0.95rem;padding:0.6rem 1rem;">🎤 CHO PHÉP MICRO</button>
+      <div id="mic-req-status" style="text-align:center;font-size:0.75rem;color:rgba(255,255,255,0.35);margin:0.3rem 0 0.4rem;">Cần cho phép mic trước khi sẵn sàng</div>
+      <div class="ready-row">
+        <button class="btn btn-green" onclick="toggleReady()" id="ready-btn" style="margin-top:0;font-size:0.95rem;padding:0.6rem 1rem;opacity:0.35;pointer-events:none;" disabled>✅ SẴN SÀNG</button>
+        <span id="my-ready-badge" class="ready-badge badge-no">❌ Chưa</span>
+      </div>
+    </div>
+    <div class="player-prep-card p2">
+      <h3>👾 ĐỐI THỦ</h3>
+      <div style="display:flex;align-items:center;justify-content:center;height:110px;color:rgba(255,255,255,0.3);font-size:0.9rem;text-align:center;">
+        <span id="opp-prep-status">⏳ Đang đợi...</span>
+      </div>
+      <div class="ready-row" style="justify-content:center;">
+        <span id="opp-ready-badge" class="ready-badge badge-no">❌ Chưa sẵn sàng</span>
+      </div>
+    </div>
+  </div>
+  <div style="text-align:center;margin-top:1rem;color:rgba(255,255,255,0.4);font-size:0.85rem;">Cả 2 ready → game tự bắt đầu!</div>
+</div>
+
+<!-- GAME -->
+<div id="game-screen" class="screen">
+  <div class="game-header">
+    <div class="pname p1">P1 (Bạn)</div>
+    <div class="game-timer" id="game-timer">🐕</div>
+    <div class="pname p2">P2 (Đối thủ)</div>
+  </div>
+  <div class="bar-wrap">
+    <div class="bar-track">
+      <div class="bar-fill-p1" id="bar-p1" style="width:50%;"></div>
+      <div class="bar-fill-p1-img" id="bar-p1-img" style="width:50%;"></div>
+      <div class="bar-fill-p2" id="bar-p2" style="width:50%;"></div>
+      <div class="bar-fill-p2-img" id="bar-p2-img" style="width:50%;"></div>
+      <div class="bar-center-marker"></div>
+      <div class="bar-ball" id="bar-ball" style="left:50%;"></div>
+    </div>
+  </div>
+  <div class="avatars-row">
+    <div class="avatar-card p1" id="av-p1">
+      <div class="bark-effect" id="bark-fx-p1">WOOF! 🐕</div>
+      <div class="avatar-img-wrap"><img id="av-img-p1" src="" alt="P1"></div>
+      <div class="vol-bar-wrap"><div class="vol-bar-inner" id="vol-p1" style="width:0%;"></div></div>
+      <div class="bark-label p1">🎤 BẠN</div>
+    </div>
+    <div class="avatar-card p2" id="av-p2">
+      <div class="bark-effect" id="bark-fx-p2">WOOF! 🐕</div>
+      <div class="avatar-img-wrap"><img id="av-img-p2" src="" alt="P2"></div>
+      <div class="vol-bar-wrap"><div class="vol-bar-inner" id="vol-p2" style="width:0%;"></div></div>
+      <div class="bark-label p2">🎤 ĐỐI THỦ</div>
+    </div>
+  </div>
+  <div class="mic-section">
+    <div style="color:rgba(255,255,255,0.35);font-size:0.85rem;font-family:'Fredoka One',cursive;text-align:center;" id="mic-hint">🎤 SỦA TO VÀO MIC ĐI! 🐕</div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="result-screen" class="screen">
+  <div class="result-box">
+    <div class="result-icon" id="result-icon">🏆</div>
+    <div class="result-title" id="result-title">THẮNG!</div>
+    <div class="result-sub" id="result-sub">Bạn đã sủa to nhất!</div>
+    <button class="btn btn-orange" onclick="requestPlayAgain()" id="play-again-btn">🔄 CHƠI LẠI</button>
+    <div id="play-again-status" style="font-size:0.8rem;color:rgba(255,255,255,0.4);margin:0.4rem 0;min-height:1.2em;"></div>
+    <button class="btn btn-gray" onclick="backLobby()" style="margin-top:0.2rem;">🏠 Về Lobby</button>
+  </div>
+</div>
+
+<!-- COUNTDOWN -->
+<div class="countdown-overlay" id="countdown-overlay">
+  <div class="countdown-label">SẴN SÀNG NÀO!</div>
+  <div class="countdown-num" id="countdown-num">3</div>
+</div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="file-myDefault" accept="image/*" onchange="loadImg(this,'myDefault')">
+<input type="file" id="file-myBark"    accept="image/*" onchange="loadImg(this,'myBark')">
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, set, get, update, onValue, remove }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDmohiL5dbxaidgsMMTCWIsNIPGsKNq7rE",
+  authDomain: "solo-fnf.firebaseapp.com",
+  databaseURL: "https://solo-fnf-default-rtdb.asia-southeast1.firebasedatabase.app/",
+  projectId: "solo-fnf",
+  storageBucket: "solo-fnf.firebasestorage.app",
+  messagingSenderId: "2059247464374",
+  appId: "1:2059247464374:web:ea00ed55f3f568431a1517"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+
+// ── State ──
+let roomId = null, myRole = null, myReady = false;
+let gameActive = false, gameStarted = false, countdownDone = false;
+let micStream = null, audioCtx = null, analyser = null, micListening = false;
+let ballPos = 50, timeLeft = 30, timerInterval = null, lastPushTime = 0, playAgainDone = false;
+let myImgs = { default: null, bark: null };
+let barkTimeouts = {};
+let roomListenerActive = false;
+const GAME_DURATION = 30;
+
+// ── Utils ──
+function uid() { return Math.floor(1000 + Math.random() * 9000).toString(); }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+function showToast(msg, dur=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function getDefaultSvg() {
+  return `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23111'/><text x='50' y='68' text-anchor='middle' font-size='58'>🐶</text></svg>`;
+}
+
+// ── Images ──
+window.pickImg = k => document.getElementById(`file-${k}`).click();
+window.loadImg = function(input, key) {
+  if (!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const imgKey = key === 'myDefault' ? 'default' : 'bark';
+    myImgs[imgKey] = e.target.result;
+    const img = document.getElementById(`prev-${key}`);
+    img.src = e.target.result; img.style.display = 'block';
+    document.getElementById(`slot-${key}`)
+      .querySelectorAll('.lbl, span').forEach(el => el.style.opacity = '0');
+    // Gửi ảnh ngay khi chọn, không đợi ready
+    if (roomId) {
+      update(ref(db, `bowwow/${roomId}/${myRole}`), {
+        [imgKey === 'default' ? 'imgDefault' : 'imgBark']: e.target.result
+      });
+    }
+  };
+  reader.readAsDataURL(input.files[0]);
+};
+
+// ── Room listener (shared, started once) ──
+function startRoomListener() {
+  if (roomListenerActive) return;
+  roomListenerActive = true;
+  onValue(ref(db, `bowwow/${roomId}`), snap => {
+    const d = snap.val(); if (!d) return;
+    // P1: detect P2 joined while waiting
+    if (myRole === 'p1' && d.p2 && d.phase === 'waiting') {
+      document.getElementById('create-status').className = 'status-tag tag-ok';
+      document.getElementById('create-status').textContent = '✅ Đã có đối thủ!';
+      update(ref(db, `bowwow/${roomId}`), { phase: 'prep' });
+      goPrep();
+    }
+    if (d.phase === 'prep')      updatePrepUI(d);
+    if (d.phase === 'countdown') handleCountdown(d);
+    if (d.phase === 'playing')   startGameUI(d);
+    if (d.phase === 'result')    showResult(d);
+  });
+}
+
+// ── Create room ──
+window.createRoom = async function() {
+  roomId = uid(); myRole = 'p1';
+  document.getElementById('my-room-code').textContent = roomId;
+  document.getElementById('room-code-area').style.display = 'block';
+  document.getElementById('create-status').className = 'status-tag tag-wait';
+  document.getElementById('create-status').textContent = '⏳ Đang chờ...';
+  try {
+    await set(ref(db, `bowwow/${roomId}`), {
+      p1: { ready: false, vol: 0, bark: false },
+      p2: null, ballPos: 50, phase: 'waiting', timeLeft: GAME_DURATION
+    });
+    showToast('✅ Phòng ' + roomId + ' đã tạo!');
+    startRoomListener();
+  } catch(e) {
+    document.getElementById('create-status').className = 'status-tag tag-err';
+    document.getElementById('create-status').textContent = '❌ Lỗi Firebase!';
+    console.error(e);
+  }
+};
+
+// ── Join room ──
+window.joinRoom = async function() {
+  const code = document.getElementById('join-input').value.trim();
+  if (!code || code.length !== 4) { showToast('⚠️ Nhập mã 4 chữ số!'); return; }
+  roomId = code; myRole = 'p2';
+  document.getElementById('join-status-wrap').style.display = 'block';
+  document.getElementById('join-status').className = 'status-tag tag-wait';
+  document.getElementById('join-status').textContent = '⏳ Đang kết nối...';
+  try {
+    const snap = await get(ref(db, `bowwow/${roomId}`));
+    if (!snap.exists()) {
+      document.getElementById('join-status').className = 'status-tag tag-err';
+      document.getElementById('join-status').textContent = '❌ Không tìm thấy phòng!';
+      return;
+    }
+    if (snap.val().phase !== 'waiting') {
+      document.getElementById('join-status').className = 'status-tag tag-err';
+      document.getElementById('join-status').textContent = '❌ Phòng đã bắt đầu!';
+      return;
+    }
+    await update(ref(db, `bowwow/${roomId}`), { p2: { ready: false, vol: 0, bark: false } });
+    document.getElementById('join-status').className = 'status-tag tag-ok';
+    document.getElementById('join-status').textContent = '✅ Đã vào phòng!';
+    startRoomListener();
+    goPrep();
+  } catch(e) {
+    document.getElementById('join-status').className = 'status-tag tag-err';
+    document.getElementById('join-status').textContent = '❌ Lỗi: ' + e.message;
+  }
+};
+
+function goPrep() {
+  document.getElementById('prep-room-code').textContent = roomId;
+  showScreen('prep-screen');
+}
+
+// ── Prep UI ──
+function updatePrepUI(d) {
+  if (!d) return;
+  if (!document.getElementById('prep-screen').classList.contains('active')) showScreen('prep-screen');
+  if (d.p2) document.getElementById('opp-prep-status').textContent = '✅ Đối thủ đã vào!';
+  setReadyBadge('my-ready-badge',  myRole === 'p1' ? d.p1?.ready : d.p2?.ready);
+  setReadyBadge('opp-ready-badge', myRole === 'p1' ? d.p2?.ready : d.p1?.ready);
+  if (d.p1?.ready && d.p2?.ready && d.phase === 'prep' && myRole === 'p1') {
+    update(ref(db, `bowwow/${roomId}`), { phase: 'countdown', countdownTs: Date.now() });
+  }
+}
+function setReadyBadge(id, val) {
+  const el = document.getElementById(id); if (!el) return;
+  el.className = 'ready-badge ' + (val ? 'badge-yes' : 'badge-no');
+  el.textContent = val ? '✅ Sẵn sàng' : '❌ Chưa';
+}
+
+// ── Ready ──
+window.toggleReady = async function() {
+  myReady = !myReady;
+  await update(ref(db, `bowwow/${roomId}/${myRole}`), {
+    ready: myReady,
+    imgDefault: myImgs.default || null,
+    imgBark:    myImgs.bark    || null
+  });
+  const btn = document.getElementById('ready-btn');
+  btn.textContent = myReady ? '🔄 Hủy' : '✅ SẴN SÀNG';
+  btn.className = myReady ? 'btn btn-gray' : 'btn btn-green';
+  setReadyBadge('my-ready-badge', myReady);
+};
+
+// ── Countdown ──
+async function handleCountdown(d) {
+  if (countdownDone) return;
+  countdownDone = true;
+  const overlay = document.getElementById('countdown-overlay');
+  const num = document.getElementById('countdown-num');
+  overlay.style.display = 'flex';
+  showScreen('game-screen');
+  for (let i = 3; i >= 1; i--) {
+    num.textContent = i;
+    num.style.animation = 'none'; void num.offsetWidth;
+    num.style.animation = 'popIn 0.5s ease';
+    await sleep(900);
+  }
+  num.textContent = '🐕'; await sleep(600);
+  overlay.style.display = 'none';
+  if (myRole === 'p1') {
+    await update(ref(db, `bowwow/${roomId}`), {
+      phase: 'playing', ballPos: 50, timeLeft: GAME_DURATION, startTs: Date.now()
+    });
+  }
+}
+
+// ── Game start ──
+function startGameUI(d) {
+  if (gameStarted) return;
+  gameStarted = true; gameActive = true;
+  ballPos = d.ballPos ?? 50; timeLeft = d.timeLeft ?? GAME_DURATION;
+
+  // Lấy ảnh từ Firebase của đối thủ
+  const myData  = d[myRole];
+  const oppRole = myRole === 'p1' ? 'p2' : 'p1';
+  const oppData = d[oppRole];
+
+  // Ảnh mình
+  if (myImgs.default) document.getElementById('av-img-p1').src = myRole === 'p1' ? myImgs.default : (oppData?.imgDefault || getDefaultSvg());
+  else document.getElementById('av-img-p1').src = myRole === 'p1' ? getDefaultSvg() : (oppData?.imgDefault || getDefaultSvg());
+
+  // Set đúng theo role
+  // Luôn hiển thị "Bạn" bên trái, "Đối thủ" bên phải theo góc nhìn của mỗi máy
+  const myAvEl  = document.getElementById('av-img-p1');
+  const oppAvEl = document.getElementById('av-img-p2');
+  myAvEl.src  = myImgs.default || getDefaultSvg();
+  oppAvEl.src = oppData?.imgDefault || getDefaultSvg();
+  // Ảnh kéo dài trên thanh bar
+  const myBarImg  = myImgs.default  || '';
+  const oppBarImg = oppData?.imgDefault || '';
+  if (myBarImg)  document.getElementById('bar-p1-img').style.backgroundImage = `url('${myBarImg}')`;
+  if (oppBarImg) document.getElementById('bar-p2-img').style.backgroundImage = `url('${oppBarImg}')`;
+  document.querySelector('.bark-label.p1').textContent = '🎤 BẠN';
+  document.querySelector('.bark-label.p2').textContent = '🎤 ĐỐI THỦ';
+
+  updateBar(ballPos);
+  startGameTimer();
+
+  if (micStream && audioCtx) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    micListening = true;
+    micLoop();
+  }
+  // Không còn timerInterval - thắng khi ball chạm 0 hoặc 100
+}
+
+function updateBar(pos) {
+  ballPos = pos;
+  // pos = 0 → p2(đối thủ) thắng, pos = 100 → p1(mình) thắng
+  // Với p1: sủa làm pos giảm → bar mình (trái) to ra → đúng
+  // Với p2: sủa làm pos tăng → nhưng UI đã flip → bar mình (trái) cũng to ra
+  const myPos = myRole === 'p1' ? (100 - pos) : pos;
+  document.getElementById('bar-p1').style.width  = myPos + '%';
+  document.getElementById('bar-p1-img').style.width = myPos + '%';
+  document.getElementById('bar-p2').style.width  = (100 - myPos) + '%';
+  document.getElementById('bar-p2-img').style.width = (100 - myPos) + '%';
+  document.getElementById('bar-ball').style.left = myPos + '%';
+}
+
+function startGameTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  timeLeft = GAME_DURATION;
+  document.getElementById('game-timer').textContent = timeLeft;
+  timerInterval = setInterval(async () => {
+    if (!gameActive) { clearInterval(timerInterval); return; }
+    timeLeft--;
+    document.getElementById('game-timer').textContent = timeLeft;
+    if (myRole === 'p1') {
+      await update(ref(db, `bowwow/${roomId}`), { timeLeft });
+    }
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      if (myRole === 'p1') {
+        // Hết giờ: ai nhiều năng lượng hơn (ballPos < 50 → p1 thắng, > 50 → p2 thắng)
+        const snap = await get(ref(db, `bowwow/${roomId}/ballPos`));
+        const pos = snap.val() ?? 50;
+        let winner;
+        if (pos < 50)       winner = 'p1';
+        else if (pos > 50)  winner = 'p2';
+        else                winner = 'draw';
+        await update(ref(db, `bowwow/${roomId}`), { phase: 'result', winner });
+      }
+    }
+  }, 1000);
+}
+onValue(ref(db, 'bowwow'), () => {}); // warm up
+setInterval(async () => {
+  if (!gameActive || !roomId) return;
+  try {
+    const snap = await get(ref(db, `bowwow/${roomId}`));
+    const d = snap.val(); if (!d) return;
+    if (d.timeLeft !== undefined) document.getElementById('game-timer').textContent = d.timeLeft;
+    if (d.ballPos  !== undefined) updateBar(d.ballPos);
+    const opp = myRole === 'p1' ? d.p2 : d.p1;
+    const oppRole = myRole === 'p1' ? 'p2' : 'p1';
+    if (opp) {
+      document.getElementById('vol-p2').style.width = (opp.vol ?? 0) + '%';
+      const oppImg = document.getElementById('av-img-p2');
+      if (opp.bark && opp.imgBark)    oppImg.src = opp.imgBark;
+      else if (opp.imgDefault)        oppImg.src = opp.imgDefault;
+      setAvatarBarking('p2', opp.bark ?? false);
+    }
+    if (d.phase === 'result') showResult(d);
+  } catch(e) {}
+}, 100);
+
+// ── Mic ──
+// ── Request mic in prep ──
+window.requestMic = async function() {
+  const btn = document.getElementById('mic-req-btn');
+  const status = document.getElementById('mic-req-status');
+  btn.disabled = true;
+  btn.textContent = '⏳ Đang xin quyền...';
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioCtx  = new AudioContext();
+    const src = audioCtx.createMediaStreamSource(micStream);
+    analyser  = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.5;
+    src.connect(analyser);
+    micListening = true;
+    btn.textContent = '✅ Mic OK!';
+    btn.className = 'btn btn-green';
+    status.textContent = '🎤 Mic sẵn sàng!';
+    status.style.color = '#00ff88';
+    // Unlock ready button
+    const rb = document.getElementById('ready-btn');
+    rb.disabled = false;
+    rb.style.opacity = '1';
+    rb.style.pointerEvents = 'auto';
+  } catch(e) {
+    btn.disabled = false;
+    btn.textContent = '🎤 CHO PHÉP MICRO';
+    status.textContent = '❌ Bị từ chối! Kiểm tra quyền mic.';
+    status.style.color = '#ff6060';
+  }
+};
+
+window.toggleMic = async function() {
+  if (!gameActive) return;
+  if (!micListening) {
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioCtx  = new AudioContext();
+      const src = audioCtx.createMediaStreamSource(micStream);
+      analyser  = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.5;
+      src.connect(analyser);
+      micListening = true;
+      document.getElementById('mic-btn').classList.add('listening');
+      document.getElementById('mic-btn').textContent = '🔴 ĐANG SỦA...';
+      document.getElementById('mic-hint').textContent = 'SỦA TO VÀO ĐÂY! 🐕';
+      micLoop();
+    } catch(e) { showToast('⚠️ Không thể dùng mic!'); }
+  } else { stopMic(); }
+};
+
+function stopMic() {
+  // Chỉ dừng gửi data, KHÔNG tắt stream/context
+  micListening = false;
+  setAvatarBarking(myRole, false);
+  document.getElementById(`vol-${myRole}`).style.width = '0%';
+  if (roomId) update(ref(db, `bowwow/${roomId}/${myRole}`), { vol: 0, bark: false });
+}
+function destroyMic() {
+  micListening = false;
+  if (micStream) micStream.getTracks().forEach(t => t.stop());
+  if (audioCtx)  audioCtx.close();
+  micStream = null; audioCtx = null; analyser = null;
+}
+
+const VOL_THRESHOLD = 60;   // % tối thiểu để tác động thanh
+let deltaMultiplier  = 1.0;
+let lastTierTs       = 0;
+let lastTier         = -1;
+let prevPct          = 0;      // volume frame trước
+let inBark           = false;  // đang trong nhịp "-"
+const ONSET_RISE     = 15;     // ngưỡng tăng để tính là onset (giảm độ nhạy: tăng số này)
+const ONSET_FALL     = 10;     // ngưỡng giảm để tính là kết thúc nhịp
+
+function getBaseDelta(pct) {
+  if (pct >= 100) return 10.0;
+  if (pct >= 95)  return 8.0;
+  if (pct >= 80)  return 6.0;
+  if (pct >= 70)  return 4.0;
+  if (pct >= 60)  return 2.0;
+  return 0;
+}
+function getTier(pct) {
+  if (pct >= 100) return 5;
+  if (pct >= 95)  return 4;
+  if (pct >= 80)  return 3;
+  if (pct >= 70)  return 2;
+  if (pct >= 60)  return 1;
+  return 0;
+}
+
+async function micLoop() {
+  if (!micListening || !gameActive) return;
+  const buf = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(buf);
+  const avg = buf.reduce((a, b) => a + b, 0) / buf.length;
+  // Giảm độ nhạy: chia 3 thay vì 2.5, cộng thêm deadzone thấp
+  const raw = avg * 1.2;
+  const pct = raw < 12 ? 0 : Math.min(100, raw);
+
+  const tier    = getTier(pct);
+  const now     = Date.now();
+
+  // ── Phát hiện onset (nhịp "-") ──
+  const rising  = pct - prevPct >= ONSET_RISE  && tier > 0;
+  const falling = prevPct - pct >= ONSET_FALL;
+
+  let didOnset = false;
+  if (rising && !inBark) {
+    inBark   = true;
+    didOnset = true;
+    // Rung màn hình + sóng âm
+    document.body.classList.remove('shake');
+    void document.body.offsetWidth;
+    document.body.classList.add('shake');
+    setTimeout(() => document.body.classList.remove('shake'), 200);
+    spawnSonicWave(myRole);
+  }
+  if (falling && inBark) inBark = false;
+  prevPct = pct;
+
+  // ── Cập nhật multiplier (vẫn tính theo thời gian giữ tier) ──
+  if (tier > 0) {
+    if (tier !== lastTier) {
+      deltaMultiplier = 1.0;
+      lastTierTs = now;
+      lastTier = tier;
+    } else {
+      const elapsed = Math.floor((now - lastTierTs) / 1000);
+      deltaMultiplier = Math.pow(1.25, elapsed);
+    }
+  } else {
+    deltaMultiplier = Math.max(1.0, deltaMultiplier / 1.25);
+    lastTier = -1;
+  }
+
+  document.getElementById('vol-p1').style.width = pct + '%';
+  setAvatarBarking('p1', inBark);
+
+  // ── Chỉ cộng điểm khi phát hiện onset ──
+  if (didOnset) {
+    const base  = getBaseDelta(pct);
+    const delta = base * deltaMultiplier * (myRole === 'p1' ? -1 : 1);
+    try {
+      const snap = await get(ref(db, `bowwow/${roomId}/ballPos`));
+      let cur = snap.val() ?? 50;
+      cur = Math.max(0, Math.min(100, cur + delta));
+      await update(ref(db, `bowwow/${roomId}`), {
+        [`${myRole}/vol`]:  Math.round(pct),
+        [`${myRole}/bark`]: true,
+      });
+      if (cur <= 0)        await update(ref(db, `bowwow/${roomId}`), { phase: 'result', winner: 'p1' });
+      else if (cur >= 100) await update(ref(db, `bowwow/${roomId}`), { phase: 'result', winner: 'p2' });
+      else                 await update(ref(db, `bowwow/${roomId}`), { ballPos: cur });
+    } catch(e) {}
+  } else if (!inBark) {
+    // Cập nhật vol/bark mà không cộng điểm
+    if (now - lastPushTime > 200) {
+      lastPushTime = now;
+      try {
+        await update(ref(db, `bowwow/${roomId}`), {
+          [`${myRole}/vol`]:  Math.round(pct),
+          [`${myRole}/bark`]: false
+        });
+      } catch(e) {}
+    }
+  }
+
+  requestAnimationFrame(micLoop);
+}
+
+function spawnSonicWave(role) {
+  const avEl = document.getElementById(`av-img-${role}`);
+  if (!avEl) return;
+  const rect = avEl.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top  + rect.height / 2;
+  const color = role === 'p1' ? 'var(--p1)' : 'var(--p2)';
+  const size = 80;
+  for (let i = 0; i < 3; i++) {
+    setTimeout(() => {
+      const w = document.createElement('div');
+      w.className = 'sonic-wave';
+      w.style.cssText = `
+        width:${size}px;height:${size}px;
+        left:${cx}px;top:${cy}px;
+        color:${color};
+        animation-delay:${i * 0.12}s;
+      `;
+      document.body.appendChild(w);
+      setTimeout(() => w.remove(), 800);
+    }, i * 120);
+  }
+}
+
+function setAvatarBarking(role, barking) {
+  // role là 'p1'(mình) hoặc 'p2'(đối thủ) - luôn cố định theo UI
+  const card = document.getElementById(`av-${role}`);
+  const img  = document.getElementById(`av-img-${role}`);
+  const fx   = document.getElementById(`bark-fx-${role}`);
+  const isMe = role === 'p1';
+  if (barking) {
+    card.classList.add('barking');
+    if (isMe) img.src = myImgs.bark || myImgs.default || getDefaultSvg();
+    if (!barkTimeouts[role]) {
+      fx.classList.add('show');
+      barkTimeouts[role] =     setTimeout(() => { fx.classList.remove('show'); barkTimeouts[role] = null; }, 1500);
+    }
+  } else {
+    card.classList.remove('barking');
+    if (isMe) img.src = myImgs.default || getDefaultSvg();
+  }
+}
+
+// ── Result ──
+function showResult(d) {
+  if (!gameActive && d.phase !== 'result') return;
+  gameActive = false;
+  if (timerInterval) clearInterval(timerInterval);
+  stopMic(); // chỉ dừng loop, giữ nguyên stream
+  const iWin  = d.winner === myRole;
+  const isDraw = d.winner === 'draw';
+  document.getElementById('result-icon').textContent  = isDraw ? '🤝' : iWin ? '🏆' : '😢';
+  document.getElementById('result-title').textContent = isDraw ? 'HÒA!' : iWin ? 'THẮNG! 🎉' : 'THUA RỒI...';
+  document.getElementById('result-sub').textContent   = isDraw ? 'Hai bên ngang nhau!'
+    : iWin ? 'Bạn sủa to hơn! 🐕' : 'Đối thủ sủa to hơn. Thử lại!';
+  setTimeout(() => showScreen('result-screen'), 300);
+  listenPlayAgain();
+}
+
+  // ── Play again (1 người bấm → cả 2 reset, y hệt FNF) ──
+window.requestPlayAgain = async function() {
+  await update(ref(db, `bowwow/${roomId}`), { rematch: true });
+  doPlayAgain();
+};
+
+function listenPlayAgain() {
+  onValue(ref(db, `bowwow/${roomId}/rematch`), snap => {
+    if (snap.val() === true && gameActive === false) {
+      doPlayAgain();
+    }
+  });
+}
+
+async function doPlayAgain() {
+  gameStarted = false; countdownDone = false;
+  gameActive = false; timeLeft = GAME_DURATION; ballPos = 50; myReady = false;
+  document.getElementById('ready-btn').textContent = '✅ SẴN SÀNG';
+  document.getElementById('ready-btn').className = 'btn btn-green';
+  document.getElementById('ready-btn').disabled = false;
+  document.getElementById('ready-btn').style.opacity = '1';
+  document.getElementById('ready-btn').style.pointerEvents = 'auto';
+  // Giữ nguyên mic stream & audioCtx, chỉ đánh dấu đã có mic sẵn
+  if (audioCtx && micStream) {
+    micListening = false; // sẽ bật lại khi game start
+    document.getElementById('mic-req-btn').textContent = '✅ Mic OK!';
+    document.getElementById('mic-req-btn').className = 'btn btn-green';
+    document.getElementById('mic-req-btn').disabled = true;
+    document.getElementById('mic-req-status').textContent = '🎤 Mic sẵn sàng!';
+    document.getElementById('mic-req-status').style.color = '#00ff88';
+    const rb = document.getElementById('ready-btn');
+    rb.disabled = false; rb.style.opacity = '1'; rb.style.pointerEvents = 'auto';
+  }
+  if (myRole === 'p1') {
+    await update(ref(db, `bowwow/${roomId}`), {
+      phase: 'prep', ballPos: 50, timeLeft: GAME_DURATION,
+      rematch: null,
+      p1: { ready: false, vol: 0, bark: false },
+      p2: { ready: false, vol: 0, bark: false }
+    });
+  }
+  showScreen('prep-screen');
+}
+
+window.backLobby = function() {
+  destroyMic();
+  if (roomId) remove(ref(db, `bowwow/${roomId}`));
+  location.reload();
+};
+</script>
+</body>
+</html>
